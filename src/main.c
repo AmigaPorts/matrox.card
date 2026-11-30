@@ -147,7 +147,8 @@ static void setDAC(struct BoardInfo* board asm("a0"), UWORD region asm("d0"), RG
 
 static void setGeometry(struct BoardInfo* board asm("a0"), struct ModeInfo* mode asm("a1"), BOOL border asm("d0"))
 {
-    if (!mode || (mode->Flags & ~(GMF_HPOLARITY | GMF_VPOLARITY))) {
+    // Picasso96Mode sets ALWAYSBORDER when previewing the user's timings.
+    if (!mode || (mode->Flags & ~(GMF_HPOLARITY | GMF_VPOLARITY | GMF_ALWAYSBORDER))) {
         return;
     }
     unsigned bytes = (mode->Depth + 7) / 8;
