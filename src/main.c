@@ -221,10 +221,14 @@ static BOOL setDisplay(struct BoardInfo* board asm("a0"), BOOL enabled asm("d0")
 
 static BOOL setSwitch(struct BoardInfo* board asm("a0"), BOOL enabled asm("d0"))
 {
-    // There is no external video-input switch on the server's onboard adapter.
-    (void)board;
-    (void)enabled;
-    return TRUE;
+    BOOL previous = board->MoniSwitch;
+    struct MatroxCard* card = (APTR)board->CardData[0];
+
+    if (board->Flags & BIF_INDISPLAYCHAIN) {
+        switchMatroxOutput(&card->hardware, enabled);
+    }
+    board->MoniSwitch = !!enabled;
+    return previous;
 }
 
 static void setColors(struct BoardInfo* board asm("a0"), UWORD first asm("d0"), UWORD count asm("d1"))
@@ -357,8 +361,7 @@ static BOOL initCard(
     board->GraphicsControllerType = GCT_Matrox;
     board->PaletteChipType = PCT_Matrox;
     board->BitsPerCannon = 8;
-    board->Flags &=
-        ~(0xffffUL | BIF_HIRESSPRITE | BIF_INDISPLAYCHAIN | BIF_SYSTEM2SCREENBLITS | BIF_PALETTESWITCH | BIF_DACSWITCH);
+    board->Flags &= ~(0xffffUL | BIF_HIRESSPRITE | BIF_SYSTEM2SCREENBLITS | BIF_PALETTESWITCH | BIF_DACSWITCH);
     board->Flags |= BIF_GRANTDIRECTACCESS;
     board->RGBFormats = RGBFF_CLUT | RGBFF_R5G5B5PC | RGBFF_R5G6B5PC | RGBFF_B8G8R8A8;
     board->SoftSpriteFlags = board->RGBFormats;
@@ -389,6 +392,9 @@ static BOOL initCard(
         installMatroxBlitter(board);
     }
     publishEdid(card, base->card.ExecBase, board->BoardNum);
+    if (board->Flags & BIF_INDISPLAYCHAIN) {
+        setSwitch(board, FALSE);
+    }
     card->initialized = TRUE;
     return TRUE;
 }

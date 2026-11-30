@@ -299,6 +299,13 @@ void displayMatrox(struct MatroxHardware* state, BOOL enabled)
     writeIndex(state, SEQ, 1, enabled ? value & ~0x20 : value | 0x20);
 }
 
+void switchMatroxOutput(struct MatroxHardware* state, BOOL enabled)
+{
+    // G200 CRTCEXT1 controls horizontal and vertical sync independently of screen blanking.
+    UBYTE value = readIndex(state, EXT, 1);
+    writeIndex(state, EXT, 1, enabled ? value & ~0x30 : value | 0x30);
+}
+
 void programMatroxMode(struct MatroxHardware* state, const struct G200Mode* mode)
 {
     struct Library* PCIEBase = state->pci;
@@ -314,7 +321,8 @@ void programMatroxMode(struct MatroxHardware* state, const struct G200Mode* mode
     writeByte(state, MISC_WRITE, mode->misc);
     // SetGC preserves the framebuffer origin installed by SetPanning.
     writeIndex(state, EXT, 0, mode->extended[0] | (readIndex(state, EXT, 0) & 0x4f));
-    for (unsigned i = 1; i < 6; ++i) {
+    writeIndex(state, EXT, 1, (mode->extended[1] & ~0x30) | (readIndex(state, EXT, 1) & 0x30));
+    for (unsigned i = 2; i < 6; ++i) {
         writeIndex(state, EXT, i, mode->extended[i]);
     }
     writeIndex(state, EXT, 0x24, 5);

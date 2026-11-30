@@ -28,6 +28,7 @@ void programMatroxClock(struct MatroxHardware* state, const struct G200Clock* cl
 void formatMatrox(struct MatroxHardware* state, UBYTE format);
 void panMatrox(struct MatroxHardware* state, ULONG offset, ULONG pitch);
 void displayMatrox(struct MatroxHardware* state, BOOL enabled);
+void switchMatroxOutput(struct MatroxHardware* state, BOOL enabled);
 void paletteMatrox(struct MatroxHardware* state, UWORD first, UWORD count, const UBYTE* palette);
 BOOL verticalMatrox(struct MatroxHardware* state);
 void waitMatrox(struct MatroxHardware* state, BOOL end);
