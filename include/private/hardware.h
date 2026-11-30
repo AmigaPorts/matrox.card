@@ -19,6 +19,7 @@ struct MatroxHardware {
     ULONG scanout_base, scanout_pitch;
 };
 
+BOOL readMatroxEdid(struct MatroxHardware* state, unsigned block, UBYTE* bytes);
 BOOL acquireMatrox(struct MatroxHardware* state, struct ExecBase* exec, struct Library* pci, struct pci_dev* device);
 BOOL releaseMatrox(struct MatroxHardware* state);
 BOOL initializeMatroxMemory(struct MatroxHardware* state);

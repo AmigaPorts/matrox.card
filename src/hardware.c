@@ -82,6 +82,86 @@ static void delayMicros(struct MatroxHardware* state, ULONG micros)
     }
 }
 
+// G200ER VGA DDC uses DAC GPIO bit 0 for SCL and bit 1 for SDA.
+static BOOL ddcLines(struct MatroxHardware* state, unsigned lines)
+{
+    UBYTE control = readDac(state, 0x2a);
+    writeDac(state, 0x2a, (control & ~3u) | (3u ^ lines));
+    delayMicros(state, 5);
+    if (lines & 1) {
+        ULONG frequency;
+        uint64_t start = clockTicks(state, &frequency);
+        while (!(readDac(state, 0x2b) & 1)) {
+            if (clockTicks(state, &frequency) - start >= frequency / 100) {
+                return FALSE;
+            }
+        }
+    }
+    return TRUE;
+}
+
+static BOOL ddcStart(struct MatroxHardware* state)
+{
+    ddcLines(state, 2);
+    if (!ddcLines(state, 3) || !(readDac(state, 0x2b) & 2)) {
+        return FALSE;
+    }
+    ddcLines(state, 1);
+    return ddcLines(state, 0);
+}
+
+static int ddcByte(struct MatroxHardware* state, unsigned value, BOOL read, BOOL last)
+{
+    unsigned result = 0;
+    for (unsigned bit = 0; bit < 9; ++bit) {
+        unsigned line = (bit == 8 ? (!read || last) : (read || (value & 128))) ? 2 : 0;
+        ddcLines(state, line);
+        if (!ddcLines(state, line | 1)) {
+            return -1;
+        }
+        unsigned data = (readDac(state, 0x2b) >> 1) & 1;
+        ddcLines(state, line);
+        if (bit < 8) {
+            result = (result << 1) | data;
+        } else if (!read && data) {
+            return -1;
+        }
+        value <<= 1;
+    }
+    return result;
+}
+
+BOOL readMatroxEdid(struct MatroxHardware* state, unsigned block, UBYTE* bytes)
+{
+    if (block > 255) {
+        return FALSE;
+    }
+    // Set only the output latches for the DDC pins low. Direction controls
+    // the open-drain lines; all other DAC GPIO pins retain their function.
+    UBYTE control = readDac(state, 0x2a);
+    writeDac(state, 0x2a, control & ~3u);
+    writeDac(state, 0x2b, readDac(state, 0x2b) & ~3u);
+    BOOL ok = ddcLines(state, 3) && (readDac(state, 0x2b) & 2);
+    if (ok && block >= 2) {
+        ok = ddcStart(state) && ddcByte(state, 0x60, FALSE, FALSE) >= 0 &&
+            ddcByte(state, block / 2, FALSE, FALSE) >= 0;
+    }
+    ok = ok && ddcStart(state) && ddcByte(state, 0xa0, FALSE, FALSE) >= 0 &&
+        ddcByte(state, (block & 1) * 128, FALSE, FALSE) >= 0 && ddcStart(state) &&
+        ddcByte(state, 0xa1, FALSE, FALSE) >= 0;
+    UBYTE sum = 0;
+    for (unsigned i = 0; ok && i < 128; ++i) {
+        int value = ddcByte(state, 255, TRUE, i == 127);
+        ok = value >= 0;
+        bytes[i] = value;
+        sum += bytes[i];
+    }
+    ddcLines(state, 0);
+    ddcLines(state, 1);
+    ddcLines(state, 3);
+    return ok && !sum;
+}
+
 BOOL acquireMatrox(
     struct MatroxHardware* state, struct ExecBase* SysBase, struct Library* PCIEBase, struct pci_dev* device)
 {
