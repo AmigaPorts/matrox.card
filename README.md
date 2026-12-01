@@ -8,6 +8,14 @@ Install `matrox.card` in `LIBS:Picasso96/`, select `BOARDTYPE=matrox` in the Pic
 monitor tooltypes, and configure the screen mode in P96 preferences. Requires Picasso96
 and `pcie.library` 2.0 or later.
 
+When the monitor supplies EDID, the driver publishes it as `ENV:P96-G200ER-<unit>.edid`.
+`P96Modes` reads it automatically and adds screen modes for an existing G200ER
+profile to a new settings file. [P96Modes source](https://github.com/MBeijer/Emu68-tools/tree/feature/wip/P96Modes)
+
+```text
+P96Modes DEVS:Picasso96Settings RAM:Picasso96Settings.new ALL BOARD=G200ER
+```
+
 ## Building
 
 Use an `m68k-amigaos` cross-toolchain with the AmigaOS SDK, the Picasso96 developer
