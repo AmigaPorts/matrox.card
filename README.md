@@ -10,7 +10,7 @@ and `pcie.library` 2.0 or later.
 
 When the monitor supplies EDID, the driver publishes it as `ENV:P96-G200ER-<unit>.edid`.
 `P96Modes` reads it automatically and adds screen modes for an existing G200ER
-profile to a new settings file. [P96Modes source](https://github.com/MBeijer/Emu68-tools/tree/feature/wip/P96Modes)
+profile to a new settings file. [P96Modes source](https://github.com/AmigaPorts/P96Modes)
 
 ```text
 P96Modes DEVS:Picasso96Settings RAM:Picasso96Settings.new ALL BOARD=G200ER
